@@ -1,6 +1,34 @@
-## 📝 What Has Been Done So Far (Task 1 Progress Summary)
+# TalentHub Recruiters — Real-time Support Chat (MERN Stack)
 
-### 1. Project Initialization & Architecture Setup
+**Intern:** Muhammad Talha Ayub  
+**Technology:** MERN Stack (Node.js, Express, MongoDB, Mongoose, JWT, bcryptjs, Socket.io, React)  
+**Client:** TalentHub Recruiters  
+**Task 1 Status:** Completed & Verified (Backend Skeleton & JWT Authentication)  
+**Task 2 Status:** Completed & Verified (Real-Time Chat UI with Socket.io & Protected Routes)
+
+---
+
+## 📝 What Has Been Done So Far
+
+### Task 2: Real-Time Chat & Protected React UI
+* **Socket.io JWT Authentication (`src/socket/socketHandler.js`):**
+  * Integrated `socket.io` with the HTTP/Express server in `src/server.js`.
+  * Added handshake JWT middleware (`io.use(...)`) that extracts and verifies tokens from `auth.token`, `Authorization: Bearer`, or query params, rejecting unauthenticated or invalid connections.
+  * Implemented real-time events: `join_room`, `leave_room`, `send_message` (persists to MongoDB and broadcasts `receive_message` to room participants), `typing`, and `stop_typing`.
+* **Message Model & Chat History Endpoints:**
+  * Created `src/models/Message.js` with `roomId`, `sender` (ObjectId ref `User`), `content`, and compound index `{ roomId: 1, createdAt: 1 }`.
+  * Added JWT-protected routes in `src/routes/chatRoutes.js` & `src/controllers/chatController.js`:
+    * `GET /api/chats`: Returns support channels (`general-support`, `interview-prep`, `onboarding-desk`) plus 1-on-1 direct conversation rooms with latest message previews.
+    * `GET /api/chats/:roomId`: Retrieves chronologically sorted persisted messages populated with sender details.
+    * `POST /api/chats/:roomId`: REST fallback to persist a message.
+* **React Frontend (`client/`):**
+  * Built with React 19, Vite, `react-router-dom`, and `socket.io-client`.
+  * `ProtectedRoute.jsx`: Guards `/chat` and redirects unauthenticated users to `/login`.
+  * `AuthPage.jsx`: Sign In & Create Account tabs with Candidate / Recruitment Agent role selection (uses `sessionStorage` so two browser tabs can log in as different users simultaneously).
+  * `ChatList.jsx`: Left sidebar fetching rooms from `GET /api/chats`, showing support channels, direct conversations, role badges, and live message previews.
+  * `ChatWindow.jsx`: Right pane connecting via `socket.io-client` with JWT `auth: { token }`, fetching history via `GET /api/chats/:roomId`, displaying sender/role/timestamps, typing indicators, and instant message delivery.
+
+### Task 1: Project Initialization & JWT Authentication
 * Initialized the Node.js / Express backend with modular MVC architecture (Controllers, Middleware, Models, Routes, Utils, Config).
 * Established standard root-level configuration files: `package.json`, `.gitignore`, `.env.example`, and local `.env`.
 * Configured automated run scripts:
@@ -40,7 +68,7 @@
 
 ---
 
-## 🚀 Mentor Review Checklist (Task 1 Deliverables)
+## 🚀 Mentor Review Checklist (Task 1 & Task 2 Deliverables)
 
 | Requirement | Status | Evidence / Implementation |
 | :--- | :---: | :--- |
@@ -48,7 +76,10 @@
 | **`POST /api/auth/register` stores a hashed password & returns 201** | ✅ PASS | Hashes with `bcryptjs` (salt factor 10), creates user in MongoDB, returns `201 Created` with signed JWT |
 | **`POST /api/auth/login` returns a valid JWT** | ✅ PASS | Compares passwords with `matchPassword()`, issues signed JWT containing user ID and role |
 | **Protected `GET /api/profile` works only with valid token** | ✅ PASS | Protected by `protect` middleware; returns 200 with user name and data; blocks unauthorized requests with 401 |
-| **Automated Testing Suite Included** | ✅ PASS | 8 automated tests via Supertest & Postman Collection v2.1 |
+| **Socket.io connection rejected without valid JWT** | ✅ PASS | `io.use()` middleware in `src/socket/socketHandler.js` verifies JWT on handshake and rejects unauthorized clients |
+| **Messages persisted in MongoDB & fetched via `GET /api/chats/:roomId`** | ✅ PASS | `Message` schema persists all messages; `GET /api/chats/:roomId` returns populated chronological history |
+| **React UI shows ChatList & live ChatWindow** | ✅ PASS | Two-pane UI in `client/` with `ChatList`, `ChatWindow`, `ProtectedRoute`, timestamps, and instant updates |
+| **Automated Testing Suites Included** | ✅ PASS | `npm test` (8 auth tests) & `npm run test:chat` (7 Socket.io + chat API tests) |
 
 ---
 
@@ -56,27 +87,47 @@
 
 ```text
 TalentHub Recruiters/
-├── .env.example                               # Template for environment configuration
-├── .gitignore                                 # Git ignore rules for node_modules, .env, logs
-├── package.json                               # Dependencies and npm execution scripts
-├── README.md                                  # Comprehensive documentation
+├── .env.example                                 # Template for environment configuration
+├── .gitignore                                   # Git ignore rules for node_modules, .env, logs
+├── package.json                                 # Backend dependencies and npm execution scripts
+├── README.md                                    # Comprehensive documentation
 ├── TalentHub_Chat_Task1.postman_collection.json # Postman collection for mentor evaluation
-├── test-auth.js                               # Automated Supertest integration test suite
-├── test-endpoints.js                          # HTTP test runner for standalone live server
+├── test-auth.js                                 # Automated Supertest auth test suite
+├── test-chat.js                                 # Automated Socket.io & chat history test suite
+├── test-endpoints.js                            # HTTP test runner for standalone live server
+├── client/                                      # React + Vite frontend application
+│   ├── package.json
+│   ├── vite.config.js                           # Proxy for /api and /socket.io to backend
+│   └── src/
+│       ├── App.jsx                              # Router & protected route setup
+│       ├── components/
+│       │   ├── AuthPage.jsx                     # Login / Register UI with role selection
+│       │   ├── ChatList.jsx                     # Left pane: channels & direct rooms
+│       │   ├── ChatWindow.jsx                   # Right pane: socket.io-client & live messages
+│       │   └── ProtectedRoute.jsx               # Auth guard redirecting unauthenticated users
+│       ├── pages/
+│       │   └── ChatPage.jsx                     # Two-pane chat layout container
+│       └── utils/
+│           └── api.js                           # Fetch wrapper & sessionStorage auth helpers
 └── src/
-    ├── server.js                              # Express app configuration & server entry point
+    ├── server.js                                # Express + HTTP + Socket.io server entry point
     ├── config/
-    │   └── db.js                              # Mongoose connection logic to MongoDB
+    │   └── db.js                                # Mongoose connection logic to MongoDB
     ├── controllers/
-    │   └── authController.js                  # Register, login, and profile handlers
+    │   ├── authController.js                    # Register, login, and profile handlers
+    │   └── chatController.js                    # Rooms list & message history handlers
     ├── middleware/
-    │   └── authMiddleware.js                  # JWT extraction & verification middleware
+    │   └── authMiddleware.js                    # JWT extraction & verification middleware
     ├── models/
-    │   └── User.js                            # Mongoose User schema with pre-save hashing
+    │   ├── Message.js                           # Mongoose Message schema (roomId, sender, content)
+    │   └── User.js                              # Mongoose User schema with pre-save hashing
     ├── routes/
-    │   └── authRoutes.js                      # Express router for authentication endpoints
+    │   ├── authRoutes.js                        # Express router for authentication endpoints
+    │   └── chatRoutes.js                        # Protected Express router for /api/chats
+    ├── socket/
+    │   └── socketHandler.js                     # Socket.io JWT middleware & room/message events
     └── utils/
-        └── generateToken.js                   # JWT signing helper utility
+        └── generateToken.js                     # JWT signing helper utility
 ```
 
 ---

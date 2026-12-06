@@ -1,10 +1,14 @@
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const { Server } = require('socket.io');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 const { protect } = require('./middleware/authMiddleware');
 const { getUserProfile } = require('./controllers/authController');
+const initSocket = require('./socket/socketHandler');
 
 // Load environment variables
 dotenv.config();
@@ -15,6 +19,19 @@ connectDB().catch((err) => {
 });
 
 const app = express();
+const server = http.createServer(app);
+
+// Configure Socket.io with CORS support for React frontend
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CLIENT_URL || '*',
+    methods: ['GET', 'POST'],
+    credentials: true,
+  },
+});
+
+// Initialize JWT-authenticated Socket.io handlers
+initSocket(io);
 
 // Core Middleware
 app.use(cors());
@@ -27,7 +44,7 @@ app.get('/', (req, res) => {
     success: true,
     message: 'TalentHub Recruiters API is running smoothly',
     documentation: '/api/docs',
-    version: '1.0.0',
+    version: '1.1.0',
   });
 });
 
@@ -45,6 +62,9 @@ app.use('/api/auth', authRoutes);
 
 // Direct protected profile route matching mentor specification (/api/profile)
 app.get('/api/profile', protect, getUserProfile);
+
+// Protected Chat & Message routes (/api/chats, /api/chats/:roomId)
+app.use('/api/chats', chatRoutes);
 
 // 404 Route Handler
 app.use((req, res, next) => {
@@ -66,7 +86,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`=================================================`);
   console.log(`🚀 TalentHub Recruiters Server started!`);
   console.log(`📡 Port: ${PORT} | Environment: ${process.env.NODE_ENV || 'development'}`);
@@ -74,8 +94,10 @@ const server = app.listen(PORT, () => {
   console.log(`   - POST http://localhost:${PORT}/api/auth/register`);
   console.log(`   - POST http://localhost:${PORT}/api/auth/login`);
   console.log(`   - GET  http://localhost:${PORT}/api/profile (Protected)`);
-  console.log(`   - GET  http://localhost:${PORT}/api/auth/profile (Protected)`);
+  console.log(`   - GET  http://localhost:${PORT}/api/chats (Protected)`);
+  console.log(`   - GET  http://localhost:${PORT}/api/chats/:roomId (Protected)`);
+  console.log(`⚡ Socket.io listening with JWT authentication`);
   console.log(`=================================================`);
 });
 
-module.exports = { app, server };
+module.exports = { app, server, io };
