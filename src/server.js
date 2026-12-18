@@ -1,4 +1,6 @@
 const http = require('http');
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
@@ -64,6 +66,21 @@ app.get('/api/profile', protect, getUserProfile);
 // Protected Chat & Message routes (/api/chats, /api/chats/:roomId)
 app.use('/api/chats', chatRoutes);
 
+// Serve built React frontend if client/dist exists (useful for unified hosting)
+const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
+      return next();
+    }
+    if (req.method === 'GET') {
+      return res.sendFile(path.join(clientDistPath, 'index.html'));
+    }
+    return next();
+  });
+}
+
 // 404 Route Handler
 app.use((req, res, next) => {
   res.status(404).json({
@@ -104,4 +121,8 @@ if (!process.env.VERCEL) {
   });
 }
 
-module.exports = { app, server, io };
+app.app = app;
+app.server = server;
+app.io = io;
+
+module.exports = app;
