@@ -524,12 +524,14 @@ body {
   background: #16a34a;
 }
 
-.socket-pill.status-connecting {
+.socket-pill.status-connecting,
+.socket-pill.status-fallback {
   background: #fef9c3;
   color: #854d0e;
 }
 
-.socket-pill.status-connecting .status-dot {
+.socket-pill.status-connecting .status-dot,
+.socket-pill.status-fallback .status-dot {
   background: #eab308;
 }
 

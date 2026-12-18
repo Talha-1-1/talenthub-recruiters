@@ -50,13 +50,13 @@ const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
       }
     });
 
-    socket.on('connect_error', (err) => {
-      setSocketStatus('error');
-      setSocketError(err.message || 'Socket authentication failed');
+    socket.on('connect_error', () => {
+      setSocketStatus('fallback');
+      setSocketError('');
     });
 
     socket.on('disconnect', () => {
-      setSocketStatus('disconnected');
+      setSocketStatus((prev) => (prev === 'fallback' ? 'fallback' : 'disconnected'));
     });
 
     socket.on('receive_message', (incoming) => {
@@ -117,13 +117,29 @@ const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
       socketRef.current.emit('join_room', roomId);
     }
 
+    // Serverless fallback: poll for new messages every 3s when WebSocket is unavailable
+    let pollInterval = null;
+    if (socketStatus === 'fallback') {
+      pollInterval = setInterval(async () => {
+        try {
+          const data = await apiRequest(`/api/chats/${encodeURIComponent(roomId)}`);
+          if (!cancelled && Array.isArray(data.messages)) {
+            setMessages(data.messages);
+          }
+        } catch {
+          // Ignore transient polling errors
+        }
+      }, 3000);
+    }
+
     return () => {
       cancelled = true;
+      if (pollInterval) clearInterval(pollInterval);
       if (socketRef.current && socketRef.current.connected) {
         socketRef.current.emit('leave_room', roomId);
       }
     };
-  }, [activeRoom?.roomId]);
+  }, [activeRoom?.roomId, socketStatus]);
 
   // Auto-scroll to the latest message
   useEffect(() => {
@@ -144,22 +160,47 @@ const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
     }, 1200);
   };
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
     const content = input.trim();
-    if (!content || !activeRoom?.roomId || !socketRef.current) return;
+    if (!content || !activeRoom?.roomId) return;
 
-    socketRef.current.emit('stop_typing', { roomId: activeRoom.roomId });
-    socketRef.current.emit(
-      'send_message',
-      { roomId: activeRoom.roomId, content },
-      (ack) => {
-        if (ack && !ack.success) {
-          setSocketError(ack.message || 'Failed to send message');
+    if (socketRef.current && socketRef.current.connected) {
+      socketRef.current.emit('stop_typing', { roomId: activeRoom.roomId });
+      socketRef.current.emit(
+        'send_message',
+        { roomId: activeRoom.roomId, content },
+        (ack) => {
+          if (ack && !ack.success) {
+            setSocketError(ack.message || 'Failed to send message');
+          }
         }
+      );
+      setInput('');
+      return;
+    }
+
+    // Serverless REST fallback
+    try {
+      setInput('');
+      const data = await apiRequest(
+        `/api/chats/${encodeURIComponent(activeRoom.roomId)}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ content }),
+        }
+      );
+      if (data.message) {
+        onRoomActivity?.(data.message);
+        setMessages((prev) =>
+          prev.some((m) => m._id === data.message._id)
+            ? prev
+            : [...prev, data.message]
+        );
       }
-    );
-    setInput('');
+    } catch (err) {
+      setSocketError(err.message || 'Failed to send message');
+    }
   };
 
   if (!activeRoom) {
@@ -195,9 +236,11 @@ const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
           <span className="status-dot" />
           {socketStatus === 'connected'
             ? 'Live Connected'
-            : socketStatus === 'connecting'
-              ? 'Connecting...'
-              : 'Disconnected'}
+            : socketStatus === 'fallback'
+              ? 'REST Sync'
+              : socketStatus === 'connecting'
+                ? 'Connecting...'
+                : 'Disconnected'}
         </div>
       </header>
 
@@ -257,12 +300,11 @@ const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
           value={input}
           onChange={handleInputChange}
           placeholder={`Message ${activeRoom.name}...`}
-          disabled={socketStatus !== 'connected'}
         />
         <button
           type="submit"
           className="btn-send"
-          disabled={!input.trim() || socketStatus !== 'connected'}
+          disabled={!input.trim()}
         >
           Send
         </button>

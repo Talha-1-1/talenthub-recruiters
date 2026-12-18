@@ -13,15 +13,10 @@ const initSocket = require('./socket/socketHandler');
 // Load environment variables
 dotenv.config();
 
-// Connect to MongoDB Database
-connectDB().catch((err) => {
-  console.warn('[MongoDB] Warning: Initial connection failed. Ensure MongoDB is running or configure MONGO_URI.');
-});
-
 const app = express();
 const server = http.createServer(app);
 
-// Configure Socket.io with CORS support for React frontend
+// Configure Socket.io with CORS support for React frontend (skipped in serverless Vercel)
 const io = new Server(server, {
   cors: {
     origin: process.env.CLIENT_URL || '*',
@@ -38,23 +33,26 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Root route
-app.get('/', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'TalentHub Recruiters API is running smoothly',
-    documentation: '/api/docs',
-    version: '1.1.0',
-  });
-});
-
-// Health check endpoint
+// Health check endpoint (does not require DB)
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
     timestamp: new Date().toISOString(),
     service: 'TalentHub Recruiters Support Chat API',
   });
+});
+
+// Ensure MongoDB connection is ready before handling database-backed API routes
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    return next();
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Database connection failed. Check MONGO_URI in environment variables.',
+    });
+  }
 });
 
 // Authentication routes (/api/auth/register, /api/auth/login, /api/auth/profile)
@@ -86,18 +84,24 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
-  console.log(`=================================================`);
-  console.log(`🚀 TalentHub Recruiters Server started!`);
-  console.log(`📡 Port: ${PORT} | Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🔒 Endpoints:`);
-  console.log(`   - POST http://localhost:${PORT}/api/auth/register`);
-  console.log(`   - POST http://localhost:${PORT}/api/auth/login`);
-  console.log(`   - GET  http://localhost:${PORT}/api/profile (Protected)`);
-  console.log(`   - GET  http://localhost:${PORT}/api/chats (Protected)`);
-  console.log(`   - GET  http://localhost:${PORT}/api/chats/:roomId (Protected)`);
-  console.log(`⚡ Socket.io listening with JWT authentication`);
-  console.log(`=================================================`);
-});
+if (!process.env.VERCEL) {
+  connectDB().catch(() => {
+    console.warn('[MongoDB] Warning: Initial connection failed. Ensure MongoDB is running or configure MONGO_URI.');
+  });
+
+  server.listen(PORT, () => {
+    console.log(`=================================================`);
+    console.log(`🚀 TalentHub Recruiters Server started!`);
+    console.log(`📡 Port: ${PORT} | Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🔒 Endpoints:`);
+    console.log(`   - POST http://localhost:${PORT}/api/auth/register`);
+    console.log(`   - POST http://localhost:${PORT}/api/auth/login`);
+    console.log(`   - GET  http://localhost:${PORT}/api/profile (Protected)`);
+    console.log(`   - GET  http://localhost:${PORT}/api/chats (Protected)`);
+    console.log(`   - GET  http://localhost:${PORT}/api/chats/:roomId (Protected)`);
+    console.log(`⚡ Socket.io listening with JWT authentication`);
+    console.log(`=================================================`);
+  });
+}
 
 module.exports = { app, server, io };
