@@ -27,7 +27,7 @@ const ChatList = ({
 
       // Auto-select the first room if none is selected yet
       if (!activeRoom && fetchedRooms.length > 0) {
-        onSelectRoom(fetchedRooms[0]);
+        onSelectRoom(fetchedRooms[0], true);
       }
     } catch (err) {
       setError(err.message);

@@ -13,7 +13,7 @@ const formatTimestamp = (isoDate) => {
   });
 };
 
-const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
+const ChatWindow = ({ activeRoom, currentUser, onRoomActivity, onBackToRooms }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -217,19 +217,31 @@ const ChatWindow = ({ activeRoom, currentUser, onRoomActivity }) => {
   return (
     <main className="chat-main">
       <header className="chat-header">
-        <div>
-          <div className="chat-title-row">
-            <h3>
-              {activeRoom.type === 'channel' ? '# ' : ''}
-              {activeRoom.name}
-            </h3>
-            {activeRoom.participant?.role && (
-              <span className={`role-pill role-${activeRoom.participant.role}`}>
-                {activeRoom.participant.role}
-              </span>
-            )}
+        <div className="chat-header-left">
+          {onBackToRooms && (
+            <button
+              type="button"
+              className="btn-back"
+              onClick={onBackToRooms}
+              aria-label="Back to rooms"
+            >
+              ← Rooms
+            </button>
+          )}
+          <div className="chat-header-info">
+            <div className="chat-title-row">
+              <h3>
+                {activeRoom.type === 'channel' ? '# ' : ''}
+                {activeRoom.name}
+              </h3>
+              {activeRoom.participant?.role && (
+                <span className={`role-pill role-${activeRoom.participant.role}`}>
+                  {activeRoom.participant.role}
+                </span>
+              )}
+            </div>
+            <p className="chat-subtitle">{activeRoom.description}</p>
           </div>
-          <p className="chat-subtitle">{activeRoom.description}</p>
         </div>
 
         <div className={`socket-pill status-${socketStatus}`}>

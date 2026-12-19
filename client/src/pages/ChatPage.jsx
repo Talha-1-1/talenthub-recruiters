@@ -8,9 +8,17 @@ const ChatPage = ({ user, onLogout }) => {
   const navigate = useNavigate();
   const [activeRoom, setActiveRoom] = useState(null);
   const [latestRoomActivity, setLatestRoomActivity] = useState(null);
+  const [mobileShowChat, setMobileShowChat] = useState(false);
 
-  const handleSelectRoom = useCallback((room) => {
+  const handleSelectRoom = useCallback((room, isAutoSelect = false) => {
     setActiveRoom(room);
+    if (!isAutoSelect) {
+      setMobileShowChat(true);
+    }
+  }, []);
+
+  const handleBackToRooms = useCallback(() => {
+    setMobileShowChat(false);
   }, []);
 
   const handleRoomActivity = useCallback((message) => {
@@ -28,7 +36,9 @@ const ChatPage = ({ user, onLogout }) => {
   };
 
   return (
-    <div className="chat-layout">
+    <div
+      className={`chat-layout ${mobileShowChat ? 'mobile-show-chat' : 'mobile-show-list'}`}
+    >
       <ChatList
         currentUser={user}
         activeRoom={activeRoom}
@@ -40,6 +50,7 @@ const ChatPage = ({ user, onLogout }) => {
         activeRoom={activeRoom}
         currentUser={user}
         onRoomActivity={handleRoomActivity}
+        onBackToRooms={handleBackToRooms}
       />
     </div>
   );
