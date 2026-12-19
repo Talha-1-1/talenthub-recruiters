@@ -5,3 +5,5 @@ client/dist/
 .DS_Store
 *.log
 .mongo_data/
+.vercel
+.env*

@@ -4,6 +4,7 @@ const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const { rateLimit } = require('express-rate-limit');
 const { Server } = require('socket.io');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
@@ -30,10 +31,39 @@ const io = new Server(server, {
 // Initialize JWT-authenticated Socket.io handlers
 initSocket(io);
 
+// Trust Vercel / reverse proxy headers for accurate rate-limiting
+app.set('trust proxy', 1);
+
 // Core Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// Production rate-limiting middleware
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many requests from this IP, please try again after 15 minutes.',
+  },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many authentication attempts, please try again later.',
+  },
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/auth', authLimiter);
 
 // Health check endpoint (does not require DB)
 app.get('/api/health', (req, res) => {
@@ -89,13 +119,13 @@ app.use((req, res, next) => {
   });
 });
 
-// Global Error Handler
+// Global Error Handler (logs to console without exposing stack traces to clients)
 app.use((err, req, res, next) => {
   console.error('[Global Error Handler]:', err.stack || err.message);
-  res.status(err.status || 500).json({
+  const statusCode = err.status || err.statusCode || 500;
+  res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal Server Error',
-    error: process.env.NODE_ENV === 'production' ? {} : err.stack,
+    message: statusCode >= 500 ? 'Internal Server Error' : err.message,
   });
 });
 

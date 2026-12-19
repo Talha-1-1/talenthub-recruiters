@@ -4,7 +4,10 @@
 **Technology:** MERN Stack (Node.js, Express, MongoDB, Mongoose, JWT, bcryptjs, Socket.io, React)  
 **Client:** TalentHub Recruiters  
 **Task 1 Status:** Completed & Verified (Backend Skeleton & JWT Authentication)  
-**Task 2 Status:** Completed & Verified (Real-Time Chat UI with Socket.io & Protected Routes)
+**Task 2 Status:** Completed & Verified (Real-Time Chat UI with Socket.io & Protected Routes)  
+**Task 3 Status:** Completed & Deployed (Vercel Deployment, Rate-Limiting, Hardening & Handover Docs)  
+**Live Deployment:** [https://talenthubrecruiters.vercel.app](https://talenthubrecruiters.vercel.app)  
+**Demo Video:** _Add your unlisted YouTube demo video link here_
 
 ---
 
@@ -335,8 +338,39 @@ Import `TalentHub_Chat_Task1.postman_collection.json` into Postman:
 
 ---
 
-## 🎯 Next Steps: Task 2 Preview
-* Initialize frontend React client.
-* Integrate Socket.io on server and client for real-time bi-directional messaging.
-* Build responsive chat UI tailored for TalentHub recruitment conversations.
-* Implement room-based conversations between candidate and assigned agent.
+## 🚀 Vercel Deployment & Production Hardening (Task 3)
+
+### 1. Live Architecture on Vercel
+* **`vercel.json`:** Uses explicit `@vercel/static-build` for the React Vite client (`client/dist`) and `@vercel/node` for the Express serverless entry point (`api/index.js`), with SPA fallback routing for `/login` and `/chat`.
+* **Serverless MongoDB Connection (`src/config/db.js`):** Caches the Mongoose connection on `global.__mongooseCache` across serverless invocations and awaits readiness before database-backed `/api/*` routes.
+* **Real-Time & Serverless Sync (`client/src/components/ChatWindow.jsx`):** Connects via `socket.io-client` with JWT handshake auth when running against a persistent Node/Socket.io server, and automatically falls back to authenticated REST polling (`POST /api/chats/:roomId` + 3s `GET /api/chats/:roomId` sync) when hosted on stateless serverless platforms like Vercel.
+
+### 2. Production Hardening (`src/server.js`)
+* **Rate Limiting (`express-rate-limit`):**
+  * `/api/*`: Limited to **200 requests per 15 minutes** per IP (`trust proxy` enabled for Vercel).
+  * `/api/auth/*`: Stricter **30 requests per 15 minutes** per IP to protect login/register endpoints against brute-force attempts.
+* **Global Error Handler:** Logs full error details internally via `console.error(...)` while returning sanitized JSON (`{ success: false, message }`) without exposing stack traces to clients.
+
+### 3. Environment Variables Reference
+
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `MONGO_URI` | Yes | MongoDB Atlas (or local) connection string |
+| `JWT_SECRET` | Yes | Secret key used to sign and verify JWTs |
+| `JWT_EXPIRE` | No | Token lifetime (defaults to `7d`) |
+| `NODE_ENV` | No | `development` or `production` |
+| `PORT` | No | Local server port (defaults to `5000`) |
+| `CLIENT_URL` | No | Allowed CORS origin for Socket.io (defaults to `*`) |
+
+### 4. Deploying to Vercel
+1. Ensure MongoDB Atlas **Network Access** allows `0.0.0.0/0`.
+2. In Vercel Project Settings -> **Environment Variables**, configure `MONGO_URI`, `JWT_SECRET`, and `JWT_EXPIRE=7d`.
+3. Deploy via GitHub integration (`main` branch) or run `npx vercel --prod`.
+
+### 5. Handover Checklist
+- [x] Live Vercel URL serves the React login & protected chat UI ([https://talenthubrecruiters.vercel.app](https://talenthubrecruiters.vercel.app))
+- [x] JWT authentication (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/profile`) verified
+- [x] MongoDB Atlas connected & `Message` / `User` models persisted
+- [x] `express-rate-limit` middleware active on `/api` and `/api/auth`
+- [x] Global error handler logs errors to console without exposing stack traces
+- [ ] Unlisted YouTube demo video link added above before final portal submission
