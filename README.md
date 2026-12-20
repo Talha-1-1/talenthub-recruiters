@@ -224,7 +224,7 @@ npm test
 - **Request Body:**
 ```json
 {
-  "name": "Muhammad Talha Ayub",
+  "name": "Talha",
   "email": "talha@example.com",
   "password": "Password123!",
   "role": "candidate",
@@ -239,7 +239,7 @@ npm test
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
     "_id": "67b931e28...",
-    "name": "Muhammad Talha Ayub",
+    "name": "Talha",
     "email": "talha@example.com",
     "role": "candidate",
     "title": "Full Stack MERN Developer",
@@ -269,7 +269,7 @@ npm test
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
     "_id": "67b931e28...",
-    "name": "Muhammad Talha Ayub",
+    "name": "Talha",
     "email": "talha@example.com",
     "role": "candidate",
     "title": "Full Stack MERN Developer",
@@ -292,7 +292,7 @@ npm test
   "message": "User profile retrieved successfully",
   "user": {
     "_id": "67b931e28...",
-    "name": "Muhammad Talha Ayub",
+    "name": "Talha",
     "email": "talha@example.com",
     "role": "candidate",
     "title": "Full Stack MERN Developer",
