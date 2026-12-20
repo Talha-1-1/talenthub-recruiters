@@ -1,13 +1,11 @@
 # TalentHub Recruiters — Real-time Support Chat (MERN Stack)
-
-**Intern:** Muhammad Talha Ayub  
+ 
 **Technology:** MERN Stack (Node.js, Express, MongoDB, Mongoose, JWT, bcryptjs, Socket.io, React)  
 **Client:** TalentHub Recruiters  
 **Task 1 Status:** Completed & Verified (Backend Skeleton & JWT Authentication)  
 **Task 2 Status:** Completed & Verified (Real-Time Chat UI with Socket.io & Protected Routes)  
 **Task 3 Status:** Completed & Deployed (Vercel Deployment, Rate-Limiting, Hardening & Handover Docs)  
 **Live Deployment:** [https://talenthubrecruiters.vercel.app](https://talenthubrecruiters.vercel.app)  
-**Demo Video:** _Add your unlisted YouTube demo video link here_
 
 ---
 
