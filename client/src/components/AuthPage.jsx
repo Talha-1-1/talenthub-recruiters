@@ -93,7 +93,7 @@ const AuthPage = ({ onAuthSuccess }) => {
                   name="name"
                   value={form.name}
                   onChange={handleChange}
-                  placeholder="e.g. Muhammad Talha Ayub"
+                  placeholder="e.g. Muhammad Talha"
                   required
                 />
               </label>
